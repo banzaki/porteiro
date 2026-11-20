@@ -1,0 +1,56 @@
+const $=id=>document.getElementById(id);
+const send=message=>chrome.runtime.sendMessage(message);
+let waitUntil=0;
+let timer=null;
+let remaining=0;
+function say(text,error=false){$('message').textContent=text;$('message').className='inline-message'+(error?' bad':'');}
+function showWait(pending){
+  $('mission-form').hidden=true;$('countdown-section').hidden=false;
+  waitUntil=pending.waitUntil;
+  $('activity').value=pending.activity||$('activity').value;
+  $('result').value=pending.result||$('result').value;
+  $('minutes').value=pending.minutes||$('minutes').value;
+  if(timer)clearInterval(timer);
+  const tick=()=>{
+    const seconds=Math.max(0,Math.ceil((waitUntil-Date.now())/1000));
+    $('countdown').textContent=seconds===0?'✓':String(seconds);
+    $('countdown-title').textContent=seconds===0?'Missão pronta para confirmação.':'Pense antes de clicar.';
+    $('confirm').disabled=seconds>0||remaining<=0;
+    $('confirm').textContent=seconds>0?`Aguarde ${seconds}s`:'Autorizar acesso por '+$('minutes').value+' min';
+  };
+  tick();timer=setInterval(tick,250);
+}
+$('mission-form').addEventListener('submit',async event=>{
+  event.preventDefault();$('prepare').disabled=true;say('');
+  try{
+    const response=await send({type:'PREPARE_UNLOCK',activity:$('activity').value,result:$('result').value,minutes:Number($('minutes').value)});
+    if(!response?.ok)throw Error(response?.error||'Pedido recusado.');
+    showWait({waitUntil:response.waitUntil,activity:$('activity').value,result:$('result').value,minutes:Number($('minutes').value)});
+  }catch(err){say(err.message,true);}
+  finally{$('prepare').disabled=remaining<=0;}
+});
+$('confirm').addEventListener('click',async()=>{
+  $('confirm').disabled=true;say('Validando a pausa...');
+  try{
+    const response=await send({type:'CONFIRM_UNLOCK'});
+    if(!response?.ok)throw Error(response?.error||'Acesso não autorizado.');
+    say('Acesso concedido. Cumpra a missão e volte ao foco.');
+  }catch(err){say(err.message,true);$('confirm').disabled=Date.now()<waitUntil||remaining<=0;}
+});
+$('edit').addEventListener('click',()=>{
+  $('countdown-section').hidden=true;$('mission-form').hidden=false;
+  if(timer)clearInterval(timer);say('');
+});
+$('leave').addEventListener('click',async()=>{try{await send({type:'GO_BACK'});}catch{history.back();}});
+(async()=>{
+  try{
+    const response=await send({type:'GET_BLOCK_INFO'});
+    if(!response?.ok)throw Error(response?.error||'A origem não foi encontrada.');
+    $('site-name').textContent=response.site.label&&response.site.label!==response.site.domain ? response.site.label : response.site.domain;
+    $('site-category').textContent=response.site.domain+' · '+response.site.category;
+    remaining=response.remaining;
+    $('remaining').textContent=remaining;
+    if(remaining===0){$('prepare').disabled=true;say('O limite de liberações deste site foi alcançado hoje.',true);}
+    if(response.pending)showWait(response.pending);
+  }catch(err){$('prepare').disabled=true;say(err.message,true);}
+})();

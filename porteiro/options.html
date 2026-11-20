@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Porteiro — Regras e categorias</title><link rel="stylesheet" href="styles.css"></head>
+<body class="options-body">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><img class="brand-avatar" src="assets/mascot-face.webp" alt="Porteiro"><div><b>PORTEIRO</b><small>GUARDIÃO DO FOCO / V4.3</small></div></div>
+      <div class="save-actions"><span id="save-state" class="subtle">Configurações em dia</span><button id="save" class="button primary" disabled>Salvar alterações</button></div>
+    </div>
+  </header>
+  <main class="container">
+    <section class="hero-banner">
+      <div class="hero-copy">
+        <div class="eyebrow">VOCÊ ESCOLHE AS REGRAS <span class="dot"></span> ELE SEGURA A PORTA</div>
+        <h1>Aqui distração<br><em>não entra.</em></h1>
+        <p class="lead">Bloqueie categorias inteiras, libere sites individualmente e acrescente seus próprios domínios <strong>dentro de cada categoria</strong>. Sem IA, sem conta, sem servidores.</p>
+      </div>
+      <img class="hero-mascot" src="assets/mascote.webp" alt="Mascote Porteiro de terno, óculos escuros e mão erguida barrando a entrada">
+    </section>
+    <div class="summary-grid">
+      <div class="metric"><strong id="active-count">—</strong><span>sites/regras bloqueados</span></div>
+      <div class="metric"><strong id="catalogue-count">—</strong><span>sites disponíveis</span></div>
+      <div class="metric"><strong id="blocked-count">—</strong><span>tentativas interceptadas</span></div>
+    </div>
+    <section class="section-block" aria-labelledby="categories-title">
+      <div class="section-header"><div><h2 id="categories-title">Seu catálogo de bloqueio</h2><p class="hint">Ative uma categoria inteira ou ajuste cada site. Em cada categoria há um campo <strong>+ Adicionar site</strong>. As alterações entram em vigor ao salvar.</p></div><span class="section-number">01 / AS PORTAS</span></div>
+      <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar UOL, Globo, Instagram, categoria, domínio..." autocomplete="off" aria-label="Buscar sites"></div>
+      <div id="categories" class="category-list"></div>
+      <p id="no-results" class="empty" hidden>Nenhum site ou categoria encontrado. Limpe a busca para adicionar um domínio.</p>
+    </section>
+    <section class="section-block" aria-labelledby="limits-title">
+      <div class="section-header"><div><h2 id="limits-title">Pausas com propósito</h2><p class="hint">Quando tentar entrar num site bloqueado, você precisará justificar a tarefa. O Porteiro exige um prazo e uma espera — sem IA.</p></div><span class="section-number">02 / DISCIPLINA</span></div>
+      <div class="settings-grid">
+        <label class="setting-field"><span>Liberações por site/dia</span><small>Quando o limite acaba, só no próximo dia.</small><select id="daily-limit"><option value="1">1 liberação</option><option value="2">2 liberações</option><option value="3">3 liberações</option><option value="4">4 liberações</option><option value="5">5 liberações</option><option value="10">10 liberações</option></select></label>
+        <label class="setting-field"><span>Espera obrigatória</span><small>Uma pausa para pensar antes de abrir.</small><select id="wait"><option value="0">Sem espera</option><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="12">12 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></label>
+      </div>
+      <p class="fine-print">As liberações duram 5, 10 ou 15 minutos e valem somente para aquela aba. Domínios amplos, como globo.com, abrangem subdomínios; uma exceção mais específica pode liberá-los.</p>
+    </section>
+    <section class="section-block" aria-labelledby="history-title">
+      <div class="section-header"><div><h2 id="history-title">Histórico local</h2><p class="hint">Motivos e contadores ficam neste navegador. Nada é enviado a um servidor. Apagar o histórico não apaga o registro de liberações.</p></div><span class="section-number">03 / REGISTRO</span></div>
+      <div class="two-buttons"><button id="open-releases" class="button secondary">Ver registro de liberações</button><button id="clear-history" class="button ghost">Apagar histórico e contadores</button><button id="restore-defaults" class="button ghost">Restaurar regras padrão</button></div>
+      <div id="history" class="history"></div>
+    </section>
+    <dialog id="release-dialog" class="release-dialog" aria-labelledby="release-title">
+      <form id="release-form">
+        <div class="eyebrow">LIBERAÇÃO DE VEZ · <span id="release-count">—</span></div>
+        <h2 id="release-title">Por que abrir esta porta?</h2>
+        <p class="hint">Estes sites deixam de ser bloqueados até você bloquear de novo. O motivo fica guardado no registro de liberações.</p>
+        <ul id="release-list" class="release-list"></ul>
+        <div class="field"><label for="release-reason">Motivo da liberação</label><textarea id="release-reason" rows="3" maxlength="600" placeholder="Ex.: Liberei o LinkedIn para responder às mensagens dos recrutadores." required></textarea></div>
+        <p id="release-error" class="inline-message bad" role="alert"></p>
+        <div class="two-buttons"><button type="button" id="release-cancel" class="button ghost">Cancelar</button><button type="submit" id="release-confirm" class="button primary">Liberar e salvar</button></div>
+      </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <footer>PORTEIRO V4 · VOCÊ NÃO PERDE O TEMPO SEM PASSAR PELO PORTEIRO</footer>
+  </main>
+  <script src="shared.js"></script><script src="options.js"></script>
+</body>
+</html>

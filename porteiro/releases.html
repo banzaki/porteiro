@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Porteiro — Liberações</title><link rel="stylesheet" href="styles.css"></head>
+<body class="options-body">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><img class="brand-avatar" src="assets/mascot-face.webp" alt="Porteiro"><div><b>PORTEIRO</b><small>REGISTRO DE LIBERAÇÕES</small></div></div>
+      <div class="save-actions"><button id="open-settings" class="button ghost">Configurar bloqueios</button><button id="export" class="button primary">Exportar JSON</button></div>
+    </div>
+  </header>
+  <main class="container releases-container">
+    <div class="eyebrow">TODA PORTA ABERTA TEM UM MOTIVO</div>
+    <h1 class="releases-title">Liberações</h1>
+    <p class="lead">Tudo o que você liberou, de vez ou por alguns minutos, e por quê. Fica só neste navegador.</p>
+    <div class="summary-grid">
+      <div class="metric"><strong id="count-all">—</strong><span>liberações no registro</span></div>
+      <div class="metric"><strong id="count-permanent">—</strong><span>de vez</span></div>
+      <div class="metric"><strong id="count-temporary">—</strong><span>por minutos</span></div>
+    </div>
+    <section class="section-block" aria-labelledby="log-title">
+      <div class="section-header"><div><h2 id="log-title">O registro</h2><p class="hint">As mais recentes primeiro. O registro guarda as últimas 1.000.</p></div>
+        <div class="release-filters" role="group" aria-label="Filtrar por tipo">
+          <button class="button secondary" data-filter="all" aria-pressed="true">Todas</button>
+          <button class="button ghost" data-filter="permanent" aria-pressed="false">De vez</button>
+          <button class="button ghost" data-filter="temporary" aria-pressed="false">Por minutos</button>
+        </div>
+      </div>
+      <div class="release-table-wrap">
+        <table class="release-table">
+          <thead><tr><th scope="col">Quando</th><th scope="col">Site</th><th scope="col">Tipo</th><th scope="col">Motivo</th><th scope="col">Entrega</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="empty" hidden>Nenhuma liberação registrada ainda.</p>
+    </section>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <footer>PORTEIRO V4.3 · SEM MOTIVO, SEM ENTRADA</footer>
+  </main>
+  <script src="releases.js"></script>
+</body>
+</html>

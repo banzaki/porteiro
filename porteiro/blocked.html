@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Porteiro — Acesso bloqueado</title><link rel="stylesheet" href="styles.css"></head>
+<body class="blocked-body">
+  <div class="blocked-shell">
+    <header class="block-head"><div class="brand"><img class="brand-avatar" src="assets/mascot-face.webp" alt="Porteiro"><div><b>PORTEIRO</b><small>GUARDIÃO DO FOCO</small></div></div><div class="status-pill"><span class="dot"></span> PORTA FECHADA</div></header>
+    <main class="block-panel">
+      <div class="mascot-section"><img src="assets/mascote.webp" alt="O Porteiro sinaliza para parar"><span>SEM MISSÃO,<br>SEM ENTRADA.</span></div>
+      <div class="block-content">
+        <div class="eyebrow">ATENÇÃO / INTERCEPTAÇÃO</div>
+        <h1>Alto lá,<br><em>chefia.</em></h1>
+        <p class="lead">O acesso a esse site foi bloqueado por você. Precisa mesmo entrar? Então apresente a missão e use apenas o tempo necessário.</p>
+        <div class="destination"><div class="dest-main"><small>DESTINO BLOQUEADO</small><strong id="site-name">Identificando...</strong><span id="site-category">—</span></div><span class="denied">BLOQUEADO</span></div>
+        <div class="quota"><span>Liberações restantes hoje</span><strong id="remaining">—</strong></div>
+        <form id="mission-form">
+          <div class="field"><label for="activity">O que exatamente veio fazer?</label><textarea id="activity" rows="3" maxlength="600" placeholder="Ex.: Ler uma matéria específica para reunir referências do trabalho." required></textarea></div>
+          <div class="field"><label for="result">Qual resultado vai entregar?</label><textarea id="result" rows="2" maxlength="600" placeholder="Ex.: Registrar as informações necessárias e fechar a aba." required></textarea></div>
+          <div class="field"><label for="minutes">Por quanto tempo?</label><select id="minutes"><option value="5">5 minutos</option><option value="10" selected>10 minutos</option><option value="15">15 minutos</option></select></div>
+          <button id="prepare" type="submit" class="button primary full">Registrar missão e aguardar</button>
+        </form>
+        <section id="countdown-section" class="countdown-section" hidden>
+          <div class="eyebrow">COMPROMISSO REGISTRADO</div><h2 id="countdown-title">Aguarde para confirmar.</h2>
+          <p class="hint">A pausa valerá somente para esta aba, até o prazo acabar.</p>
+          <div class="countdown-number" id="countdown">12</div>
+          <button id="confirm" class="button primary full" disabled>Confirme após a espera</button>
+          <button id="edit" class="button ghost full">Editar justificativa</button>
+        </section>
+        <p id="message" class="inline-message" role="status" aria-live="polite"></p>
+        <button id="leave" class="button ghost full leave">Voltar ao que importa</button>
+        <p class="fine-print">Sem IA: o Porteiro verifica os campos e a espera, mas não sabe se você está falando a verdade.</p>
+      </div>
+    </main>
+    <footer>PORTEIRO V4 · SEU TEMPO TEM VALOR</footer>
+  </div>
+  <script src="blocked.js"></script>
+</body>
+</html>
