@@ -84,9 +84,9 @@ $('quick-open').addEventListener('click',async()=>{
     $('remaining').textContent=remaining;
     if(response.quickGate)quickMode(response.quickMinutes||[5,10,15]);
     if(response.quickGate&&response.quickCooldownUntil>Date.now()){
-      const at=new Date(response.quickCooldownUntil).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      const left=Math.max(1,Math.ceil((response.quickCooldownUntil-Date.now())/60000));
       $('quick-work').disabled=true;
-      say(`O seu tempo acabou há pouco. A porta abre de novo às ${at}.`,true);
+      say(`Você acabou de sair. Volta em ${left} min.`,true);
     }
     if(remaining===0){$('prepare').disabled=true;$('quick-work').disabled=true;say('O limite de liberações deste site foi alcançado hoje.',true);}
     if(response.pending&&!response.quickGate)showWait(response.pending);

@@ -243,14 +243,14 @@ async function quickCooldownUntil(domain) {
   const {quickCooldowns={}}=await chrome.storage.local.get('quickCooldowns');
   return Number(quickCooldowns[domain]||0);
 }
-const clock=time=>new Date(time).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const minutesLeft=time=>Math.max(1,Math.ceil((time-Date.now())/60000));
 async function quickUnlock(message,sender) {
   const {error,tabId,settings,info}=await quickInfo(sender);
   if(error)return {ok:false,error};
   const minutes=Number(message.minutes);
   if(!PORTEIRO.QUICK_MINUTES.includes(minutes))return {ok:false,error:'Escolha quantos minutos você precisa.'};
   const until=await quickCooldownUntil(info.domain);
-  if(until>Date.now())return {ok:false,error:`O seu tempo acabou há pouco. A porta abre de novo às ${clock(until)}.`};
+  if(until>Date.now())return {ok:false,error:`Você acabou de sair. Volta em ${minutesLeft(until)} min.`};
   if(confirming.has(info.domain))return {ok:false,error:'Outra liberação deste domínio está sendo processada.'};
   confirming.add(info.domain);
   try {
