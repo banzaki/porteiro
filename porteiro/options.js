@@ -98,6 +98,11 @@ function renderCategories() {
         remove.addEventListener('click',()=>deleteSite(site));actions.append(remove);
       }
       const toggle=checkbox('Bloquear '+site.label,site.blocked,enabled=>setSite(site,enabled));
+      if(site.quickGate){
+        // A quick-question site is always behind the door; its switch is managed in "Sites de trabalho".
+        const tag=document.createElement('span');tag.className='quick-tag';tag.textContent='PERGUNTA RÁPIDA';
+        toggle.input.disabled=true;actions.append(tag);
+      }
       actions.append(toggle.wrap);cell.append(label,actions);grid.append(cell);
     }
     const add=document.createElement('form');add.className='category-add-form';
@@ -129,7 +134,27 @@ function renderHistory() {
     row.append(summary,date);target.append(row);
   }
 }
-function renderAll(){renderCategories();updateMetrics();renderSave();}
+function renderQuick() {
+  const target=$('quick-list');target.replaceChildren();
+  if(!draft.quickGateSites.length){const p=document.createElement('p');p.className='empty';p.textContent='Nenhum site com pergunta rápida.';target.append(p);return;}
+  for(const rule of draft.quickGateSites){
+    const row=document.createElement('div');row.className='custom-row';
+    const name=document.createElement('span');name.textContent=rule;
+    const remove=document.createElement('button');remove.type='button';remove.className='button ghost tiny';remove.textContent='Remover';
+    remove.addEventListener('click',()=>{draft.quickGateSites=draft.quickGateSites.filter(r=>r!==rule);renderAll();notify('Removido da pergunta rápida. Clique em Salvar alterações.');});
+    row.append(name,remove);target.append(row);
+  }
+}
+$('quick-add').addEventListener('submit',event=>{
+  event.preventDefault();
+  const rule=PORTEIRO.cleanDomain($('quick-domain').value);
+  if(!rule){notify('Domínio inválido. Exemplo: reddit.com',true);return;}
+  if(!PORTEIRO.siteCatalogueFor(draft).some(site=>site.rule===rule)){notify('Cadastre o site numa categoria primeiro, depois adicione aqui.',true);return;}
+  if(draft.quickGateSites.includes(rule)){notify('Esse site já tem a pergunta rápida.',true);return;}
+  draft.quickGateSites.push(rule);$('quick-domain').value='';
+  renderAll();notify(rule+' agora abre com a pergunta rápida. Clique em Salvar alterações.');
+});
+function renderAll(){renderCategories();renderQuick();updateMetrics();renderSave();}
 $('search').addEventListener('input',renderCategories);
 $('daily-limit').addEventListener('change',()=>{draft.maxDailyUnlocksPerSite=Number($('daily-limit').value);renderSave();});
 $('wait').addEventListener('change',()=>{draft.minWaitSeconds=Number($('wait').value);renderSave();});

@@ -4,7 +4,7 @@
 <body class="options-body">
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand"><img class="brand-avatar" src="assets/mascot-face.webp" alt="Porteiro"><div><b>PORTEIRO</b><small>GUARDIÃO DO FOCO / V4.3</small></div></div>
+      <div class="brand"><img class="brand-avatar" src="assets/mascot-face.webp" alt="Porteiro"><div><b>PORTEIRO</b><small>GUARDIÃO DO FOCO / V4.4</small></div></div>
       <div class="save-actions"><span id="save-state" class="subtle">Configurações em dia</span><button id="save" class="button primary" disabled>Salvar alterações</button></div>
     </div>
   </header>
@@ -34,7 +34,11 @@
         <label class="setting-field"><span>Liberações por site/dia</span><small>Quando o limite acaba, só no próximo dia.</small><select id="daily-limit"><option value="1">1 liberação</option><option value="2">2 liberações</option><option value="3">3 liberações</option><option value="4">4 liberações</option><option value="5">5 liberações</option><option value="10">10 liberações</option></select></label>
         <label class="setting-field"><span>Espera obrigatória</span><small>Uma pausa para pensar antes de abrir.</small><select id="wait"><option value="0">Sem espera</option><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="12">12 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></label>
       </div>
-      <p class="fine-print">As liberações duram 5, 10 ou 15 minutos e valem somente para aquela aba. Domínios amplos, como globo.com, abrangem subdomínios; uma exceção mais específica pode liberá-los.</p>
+      <div class="setting-field quick-settings"><span>Sites de trabalho: pergunta rápida</span><small>Ao abrir estes sites, o Porteiro pergunta "trabalhar ou perder tempo?" e quantos minutos você precisa, em vez da missão completa. Eles ficam sempre atrás da porta.</small>
+        <div id="quick-list" class="custom-list"></div>
+        <form id="quick-add" class="add-form"><input id="quick-domain" type="text" placeholder="reddit.com" aria-label="Domínio para a pergunta rápida" required><button class="button secondary" type="submit">+ Adicionar</button></form>
+      </div>
+      <p class="fine-print">A missão completa libera por 5, 10 ou 15 minutos; a pergunta rápida, de 5 a 60. As liberações valem somente para aquela aba. Domínios amplos, como globo.com, abrangem subdomínios; uma exceção mais específica pode liberá-los.</p>
     </section>
     <section class="section-block" aria-labelledby="history-title">
       <div class="section-header"><div><h2 id="history-title">Histórico local</h2><p class="hint">Motivos e contadores ficam neste navegador. Nada é enviado a um servidor. Apagar o histórico não apaga o registro de liberações.</p></div><span class="section-number">03 / REGISTRO</span></div>

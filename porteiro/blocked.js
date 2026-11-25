@@ -42,6 +42,38 @@ $('edit').addEventListener('click',()=>{
   if(timer)clearInterval(timer);say('');
 });
 $('leave').addEventListener('click',async()=>{try{await send({type:'GO_BACK'});}catch{history.back();}});
+// 4.4 quick question: work or waste time?
+function quickMode(minutes) {
+  $('mission-form').hidden=true;$('quick-gate').hidden=false;
+  $('lead').textContent='Você liberou este site para trabalhar. Antes de entrar, uma pergunta só.';
+  $('fine-print').textContent='Sem IA: o Porteiro não sabe se é verdade. Você sabe.';
+  const select=$('quick-minutes');select.replaceChildren();
+  for(const value of minutes){
+    const option=document.createElement('option');option.value=String(value);option.textContent=value+' minutos';
+    if(value===10)option.selected=true;select.append(option);
+  }
+  const label=()=>{$('quick-open').textContent='É verdade. Abrir por '+select.value+' min';};
+  select.addEventListener('change',label);label();
+}
+async function shutDoor() {
+  $('quick-work').disabled=true;$('quick-waste').disabled=true;$('quick-giveup').disabled=true;
+  say('Porta fechada. Volta pro que importa.');
+  try{
+    const response=await send({type:'QUICK_REFUSE'});
+    if(!response?.ok)throw Error(response?.error||'Falha ao fechar.');
+  }catch(err){say(err.message,true);}
+}
+$('quick-waste').addEventListener('click',shutDoor);
+$('quick-giveup').addEventListener('click',shutDoor);
+$('quick-work').addEventListener('click',()=>{$('quick-ask').hidden=true;$('quick-time').hidden=false;say('');$('quick-minutes').focus();});
+$('quick-open').addEventListener('click',async()=>{
+  $('quick-open').disabled=true;say('Abrindo a porta...');
+  try{
+    const response=await send({type:'QUICK_UNLOCK',minutes:Number($('quick-minutes').value)});
+    if(!response?.ok)throw Error(response?.error||'Acesso não autorizado.');
+    say('Porta aberta. Quando o tempo acabar, ela fecha sozinha.');
+  }catch(err){say(err.message,true);$('quick-open').disabled=remaining<=0;}
+});
 (async()=>{
   try{
     const response=await send({type:'GET_BLOCK_INFO'});
@@ -50,7 +82,8 @@ $('leave').addEventListener('click',async()=>{try{await send({type:'GO_BACK'});}
     $('site-category').textContent=response.site.domain+' · '+response.site.category;
     remaining=response.remaining;
     $('remaining').textContent=remaining;
-    if(remaining===0){$('prepare').disabled=true;say('O limite de liberações deste site foi alcançado hoje.',true);}
-    if(response.pending)showWait(response.pending);
+    if(response.quickGate)quickMode(response.quickMinutes||[5,10,15]);
+    if(remaining===0){$('prepare').disabled=true;$('quick-work').disabled=true;say('O limite de liberações deste site foi alcançado hoje.',true);}
+    if(response.pending&&!response.quickGate)showWait(response.pending);
   }catch(err){$('prepare').disabled=true;say(err.message,true);}
 })();

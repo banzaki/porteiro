@@ -24,9 +24,11 @@ function area(initial = {}) {
   };
 }
 
-function startBackground(localData = {}) {
+function startBackground(localData = {}, tabUrl = '') {
   let listener = null;
   let dynamicRules = [];
+  let sessionRules = [];
+  const updates = [];
   const local = area(localData);
   const noop = async () => {};
   const event = { addListener() {} };
@@ -42,20 +44,23 @@ function startBackground(localData = {}) {
     declarativeNetRequest: {
       getDynamicRules: async () => dynamicRules,
       updateDynamicRules: async ({ addRules }) => { dynamicRules = addRules; },
-      getSessionRules: async () => [],
-      updateSessionRules: noop
+      getSessionRules: async () => sessionRules,
+      updateSessionRules: async ({ removeRuleIds = [], addRules = [] }) => {
+        sessionRules = sessionRules.filter(rule => !removeRuleIds.includes(rule.id)).concat(addRules);
+      }
     },
     alarms: { get: async () => null, create: noop, clear: noop, getAll: async () => [], onAlarm: event },
-    tabs: { query: async () => [], update: noop, get: async () => ({}), onRemoved: event },
+    tabs: { query: async () => [], update: async (id, props) => { updates.push(props.url); }, get: async () => ({ url: tabUrl }), onRemoved: event },
     webNavigation: { onHistoryStateUpdated: event }
   };
   const context = vm.createContext({ chrome, console, URL, structuredClone, setTimeout, fetch: async () => ({ json: async () => ({}) }) });
   context.importScripts = name => vm.runInContext(read(name), context, { filename: name });
   vm.runInContext(read('background.js'), context, { filename: 'background.js' });
-  const send = message => new Promise(resolve => listener(message, { tab: { id: 1 } }, resolve));
+  const send = message => new Promise(resolve => listener(message, { tab: { id: 1, url: tabUrl } }, resolve));
   const PORTEIRO = vm.runInContext('PORTEIRO', context);
-  return { send, local, PORTEIRO, rules: () => dynamicRules };
+  return { send, local, PORTEIRO, rules: () => dynamicRules, sessionRules: () => sessionRules, updates };
 }
+const blockedTab = site => 'chrome-extension://test/blocked.html?site=x#src=' + encodeURIComponent(site);
 
 const defaults = app => JSON.parse(JSON.stringify(app.PORTEIRO.sanitizeSettings(app.PORTEIRO.DEFAULTS)));
 
@@ -107,6 +112,57 @@ test('blocking more, or changing limits, needs no reason and logs nothing', asyn
   assert.equal(result.ok, true);
   assert.equal(result.released, 0);
   assert.equal((await app.send({ type: 'GET_RELEASES' })).releases.length, 0);
+});
+
+test('quick question: block info tells the page to ask "work or waste time?"', async () => {
+  const app = startBackground({}, blockedTab('https://www.reddit.com/r/pcmasterrace/'));
+  const info = await app.send({ type: 'GET_BLOCK_INFO' });
+  assert.equal(info.ok, true);
+  assert.equal(info.quickGate, true);
+  assert.deepEqual([...info.quickMinutes], [5, 10, 15, 20, 30, 45, 60]);
+});
+
+test('quick question: "work" with minutes opens the door for that tab and logs it', async () => {
+  const app = startBackground({}, blockedTab('https://www.reddit.com/r/pcmasterrace/'));
+  const result = await app.send({ type: 'QUICK_UNLOCK', minutes: 20 });
+  assert.equal(result.ok, true);
+  assert.ok(result.expiresAt - Date.now() > 19 * 60000);
+  assert.equal(app.sessionRules().length, 1);
+  assert.deepEqual([...app.sessionRules()[0].condition.tabIds], [1]);
+  assert.equal(app.updates.at(-1), 'https://www.reddit.com/r/pcmasterrace/');
+  const { releases } = await app.send({ type: 'GET_RELEASES' });
+  assert.equal(releases[0].minutes, 20);
+  assert.equal(releases[0].domain, 'reddit.com');
+});
+
+test('quick question: invalid minutes are refused', async () => {
+  const app = startBackground({}, blockedTab('https://www.reddit.com/'));
+  assert.equal((await app.send({ type: 'QUICK_UNLOCK', minutes: 999 })).ok, false);
+  assert.equal(app.sessionRules().length, 0);
+});
+
+test('quick question: "waste time" keeps the door shut and sends the tab away', async () => {
+  const app = startBackground({}, blockedTab('https://www.reddit.com/'));
+  const result = await app.send({ type: 'QUICK_REFUSE' });
+  assert.equal(result.ok, true);
+  assert.equal(app.sessionRules().length, 0);
+  assert.equal(app.updates.at(-1), 'chrome://newtab/');
+  assert.equal(app.local.data.stats.rejected, 1);
+});
+
+test('quick question: the daily limit still applies', async () => {
+  const app = startBackground({}, blockedTab('https://www.reddit.com/'));
+  for (let i = 0; i < 3; i++) assert.equal((await app.send({ type: 'QUICK_UNLOCK', minutes: 5 })).ok, true);
+  const fourth = await app.send({ type: 'QUICK_UNLOCK', minutes: 5 });
+  assert.equal(fourth.ok, false);
+  assert.match(fourth.error, /liberações/);
+});
+
+test('quick question: a site without it cannot skip the mission form', async () => {
+  const app = startBackground({}, blockedTab('https://www.instagram.com/'));
+  const result = await app.send({ type: 'QUICK_UNLOCK', minutes: 10 });
+  assert.equal(result.ok, false);
+  assert.equal(app.sessionRules().length, 0);
 });
 
 test('clearing the history keeps the releases log', async () => {

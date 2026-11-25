@@ -83,4 +83,20 @@
 .release-table td small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .release-when{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 .release-tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:760;white-space:nowrap;border:1px solid #41434d;color:#d0cdd0}
+/* V4.4: quick question for work sites. */
+.quick-gate{margin:4px 0 6px;padding:24px;background:#111218;border:1px solid #52434b;border-radius:14px}
+.quick-question{font-size:26px;line-height:1.25;letter-spacing:-.03em;margin:10px 0 18px;text-wrap:balance}
+.quick-question em{font-family:Georgia,serif;color:var(--red-bright);font-weight:600}
+.quick-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick-choices .button{min-height:48px;font-size:13px}
+.suspicious{position:relative;width:92px;height:92px;margin:0 auto 10px}
+.suspicious img{width:100%;height:100%;object-fit:cover;object-position:center 14%;border-radius:50%;border:2px solid #88434c;transform:rotate(-9deg);filter:saturate(.8) contrast(1.1)}
+.suspicious .brow{position:absolute;right:-12px;bottom:-4px;font-size:34px;line-height:1}
+.quick-doubt{text-align:center;color:var(--gold);font-weight:760;font-size:15px;margin:4px 0 16px}
+.truth{font-size:15px;line-height:1.6;color:#fff;margin:4px 0 16px;text-underline-offset:4px}
+.truth u{text-decoration-thickness:2px;text-decoration-color:var(--red-bright)}
+#quick-time .button{margin-top:8px}
+.quick-settings{margin-top:22px}.quick-settings .add-form{margin-top:10px}
+.quick-tag{font-size:10px;color:var(--gold);border:1px solid #6b5a3e;border-radius:5px;padding:3px 6px;white-space:nowrap;font-weight:750}
+@media(max-width:620px){.quick-choices{grid-template-columns:1fr}.quick-question{font-size:22px}}
 .release-tag.permanent{border-color:#88434c;background:#3a1c22;color:#ffb3bd}

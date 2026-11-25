@@ -110,8 +110,12 @@ const PORTEIRO = (() => {
   };
   const DEFAULTS = {
     categories:{sociais:true,noticias:true,videos:true,entretenimento:true,jogos:false,compras:false,esportes:false,apostas:false,personalizados:false},
-    siteOverrides:{}, customSites:[], maxDailyUnlocksPerSite:3, minWaitSeconds:12
+    siteOverrides:{}, customSites:[], maxDailyUnlocksPerSite:3, minWaitSeconds:12,
+    // 4.4: sites that open with the quick question ("work or waste time?") instead of the mission form.
+    // A quick-question site is always behind the door, even if its switch is off.
+    quickGateSites:['reddit.com']
   };
+  const QUICK_MINUTES=[5,10,15,20,30,45,60];
   const builtinSites=Object.entries(CATEGORIES).flatMap(([categoryKey,cat])=>cat.sites.map(([label,rule])=>({label,rule,categoryKey,category:cat.label,custom:false})));
   const builtins=new Set(builtinSites.map(s=>s.rule));
   function cleanDomain(raw) {
@@ -154,7 +158,13 @@ const PORTEIRO = (() => {
       for(const [rule,flag] of Object.entries(raw.siteOverrides))if(used.has(rule)&&typeof flag==='boolean')siteOverrides[rule]=flag;
     }
     for(const rule of migrated)if(!Object.hasOwn(siteOverrides,rule))siteOverrides[rule]=true;
-    return {categories,siteOverrides,customSites,
+    const quickGateSites=[];
+    for(const entry of (Array.isArray(raw.quickGateSites)?raw.quickGateSites:DEFAULTS.quickGateSites)){
+      const rule=cleanDomain(entry);
+      if(rule&&used.has(rule)&&!quickGateSites.includes(rule))quickGateSites.push(rule);
+      if(quickGateSites.length>=50)break;
+    }
+    return {categories,siteOverrides,customSites,quickGateSites,
       maxDailyUnlocksPerSite:boundedInt(raw.maxDailyUnlocksPerSite,DEFAULTS.maxDailyUnlocksPerSite,1,10),
       minWaitSeconds:boundedInt(raw.minWaitSeconds,DEFAULTS.minWaitSeconds,0,60)};
   }
@@ -163,6 +173,7 @@ const PORTEIRO = (() => {
     return [...builtinSites,...cfg.customSites.map(site=>({...site,custom:true,category:CATEGORIES[site.categoryKey].label}))];
   }
   function siteIsBlockedFast(site,cfg) {
+    if(cfg.quickGateSites.includes(site.rule))return true;
     return Object.hasOwn(cfg.siteOverrides,site.rule)?cfg.siteOverrides[site.rule]:cfg.categories[site.categoryKey]===true;
   }
   function siteIsBlocked(site,settings) {return siteIsBlockedFast(site,sanitizeSettings(settings));}
@@ -172,7 +183,7 @@ const PORTEIRO = (() => {
   }
   function allDecisions(settings) {
     const cfg=sanitizeSettings(settings);
-    return siteCatalogueFor(cfg).map(site=>({...site,blocked:siteIsBlockedFast(site,cfg)}));
+    return siteCatalogueFor(cfg).map(site=>({...site,blocked:siteIsBlockedFast(site,cfg),quickGate:cfg.quickGateSites.includes(site.rule)}));
   }
   function ruleMatches(url,rule) {
     const slash=rule.indexOf('/');const domain=slash<0?rule:rule.slice(0,slash);
@@ -244,7 +255,7 @@ const PORTEIRO = (() => {
   function dayKey(time=Date.now()) {
     const d=new Date(time);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
-  return {CATEGORIES,DEFAULTS,siteCatalogue:builtinSites,siteCatalogueFor,cleanDomain,sanitizeSettings,
+  return {CATEGORIES,DEFAULTS,QUICK_MINUTES,siteCatalogue:builtinSites,siteCatalogueFor,cleanDomain,sanitizeSettings,
     siteIsBlocked,allActiveRules,allDecisions,ruleMatches,ruleRegex,findMatch,evaluateReason,evaluateRelease,releasedSites,releaseSummary,dayKey};
 })();
 if(typeof module!=='undefined')module.exports=PORTEIRO;

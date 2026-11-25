@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Porteiro — Guardião do Foco",
   "short_name": "Porteiro",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "Bloqueador de sites por categoria e domínio individual, com listas editáveis, justificativa, pausa consciente e registro de liberações. Sem IA.",
   "minimum_chrome_version": "121",
   "permissions": [

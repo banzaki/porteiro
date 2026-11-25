@@ -26,7 +26,9 @@ test('switching a whole category off releases every site in it', () => {
   const after = base();
   after.categories.sociais = false;
   const released = PORTEIRO.releasedSites(base(), after);
-  assert.equal(released.length, PORTEIRO.CATEGORIES.sociais.sites.length);
+  // reddit.com has the quick question by default, so it stays behind the door.
+  assert.equal(released.length, PORTEIRO.CATEGORIES.sociais.sites.length - 1);
+  assert.ok(!rules(released).includes('reddit.com'));
   assert.match(PORTEIRO.releaseSummary(released), /^\d+ sites \(Redes sociais\)$/);
 });
 
@@ -67,6 +69,31 @@ test('release reason: rejects empty, short and generic reasons', () => {
   assert.equal(PORTEIRO.evaluateRelease('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa').ok, false);
   assert.equal(PORTEIRO.evaluateRelease('Quero só dar uma olhada no que está rolando por lá').ok, false);
   assert.equal(PORTEIRO.evaluateRelease('palavra '.repeat(100)).ok, false);
+});
+
+test('quick question: reddit is on by default and stays blocked even with its switch off', () => {
+  const cfg = base();
+  assert.deepEqual(cfg.quickGateSites, ['reddit.com']);
+  cfg.siteOverrides['reddit.com'] = false;
+  const match = PORTEIRO.findMatch('https://www.reddit.com/r/pcmasterrace/', cfg);
+  assert.ok(match);
+  assert.equal(match.quickGate, true);
+  assert.equal(PORTEIRO.findMatch('https://www.linkedin.com/feed/', cfg).quickGate, false);
+});
+
+test('quick question: unknown or invalid domains are dropped, an empty list is kept', () => {
+  const cfg = PORTEIRO.sanitizeSettings({ ...base(), quickGateSites: ['reddit.com', 'reddit.com', 'nao-cadastrado.com', '???'] });
+  assert.deepEqual(cfg.quickGateSites, ['reddit.com']);
+  assert.deepEqual(PORTEIRO.sanitizeSettings({ ...base(), quickGateSites: [] }).quickGateSites, []);
+});
+
+test('quick question: taking a released site off the list is a release', () => {
+  const before = base();
+  before.siteOverrides['reddit.com'] = false;
+  const after = structuredClone(before);
+  after.quickGateSites = [];
+  assert.deepEqual(rules(PORTEIRO.releasedSites(before, after)), ['reddit.com']);
+  assert.deepEqual(PORTEIRO.releasedSites(after, before), []);
 });
 
 test('temporary unlock reason still works as before', () => {

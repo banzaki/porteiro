@@ -202,25 +202,62 @@ async function confirmUnlock(sender) {
     if(await usageFor(info.domain)>=settings.maxDailyUnlocksPerSite)return {ok:false,error:'Limite diário deste site atingido.'};
     const latest=await chrome.tabs.get(tabId);
     if(originalFromTab(latest.url)!==pending.url)return {ok:false,error:'A aba mudou. Reabra o site.'};
-    await closeGrant(tabId);
-    const ruleId=grantRuleId(tabId);
-    await chrome.declarativeNetRequest.updateSessionRules({removeRuleIds:[ruleId],addRules:[{
-      id:ruleId,priority:10000,
-      action:{type:'allow'},
-      condition:{regexFilter:PORTEIRO.ruleRegex(info.rule),resourceTypes:['main_frame'],tabIds:[tabId]}
-    }]});
-    const expiresAt=Date.now()+pending.minutes*60000;
-    await chrome.storage.session.set({[sessionKey('grant',tabId)]:{ruleId,rule:info.rule,domain:info.domain,expiresAt}});
-    await chrome.alarms.create('expire_'+tabId,{when:expiresAt});
-    try {await chrome.tabs.update(tabId,{url:info.url});}
-    catch(error){await closeGrant(tabId);throw error;}
-    await increaseUsage(info.domain);
-    await statsRecord('approved',{domain:info.domain,activity:pending.activity,result:pending.result,minutes:pending.minutes});
-    await recordRelease({kind:'temporary',domain:info.domain,label:info.label||info.domain,category:info.category||'',
-      minutes:pending.minutes,reason:pending.activity,deliverable:pending.result});
+    const expiresAt=await openDoor(tabId,info,pending.minutes,pending.activity,pending.result);
     await chrome.storage.session.remove(key);
     return {ok:true,expiresAt};
   }finally{confirming.delete(info.domain);}
+}
+// Opens the door for one tab, for a number of minutes, and logs it. The alarm closes it again.
+async function openDoor(tabId,info,minutes,activity,result) {
+  await closeGrant(tabId);
+  const ruleId=grantRuleId(tabId);
+  await chrome.declarativeNetRequest.updateSessionRules({removeRuleIds:[ruleId],addRules:[{
+    id:ruleId,priority:10000,
+    action:{type:'allow'},
+    condition:{regexFilter:PORTEIRO.ruleRegex(info.rule),resourceTypes:['main_frame'],tabIds:[tabId]}
+  }]});
+  const expiresAt=Date.now()+minutes*60000;
+  await chrome.storage.session.set({[sessionKey('grant',tabId)]:{ruleId,rule:info.rule,domain:info.domain,expiresAt}});
+  await chrome.alarms.create('expire_'+tabId,{when:expiresAt});
+  try {await chrome.tabs.update(tabId,{url:info.url});}
+  catch(error){await closeGrant(tabId);throw error;}
+  await increaseUsage(info.domain);
+  await statsRecord('approved',{domain:info.domain,activity,result,minutes});
+  await recordRelease({kind:'temporary',domain:info.domain,label:info.label||info.domain,category:info.category||'',
+    minutes,reason:activity,deliverable:result});
+  return expiresAt;
+}
+// 4.4 quick question: "work or waste time?". Waste time keeps the door shut; work asks for minutes.
+async function quickInfo(sender) {
+  const tabId=sender.tab?.id;
+  if(!Number.isInteger(tabId))return {error:'Abra este pedido pela tela de bloqueio.'};
+  const settings=await getSettings();
+  const tab=await chrome.tabs.get(tabId);
+  const info=sourceInfo(tab.url,settings);
+  if(!info)return {error:'A origem do bloqueio mudou. Reabra o site.'};
+  if(!info.quickGate)return {error:'Este site usa a missão completa, não a pergunta rápida.'};
+  return {tabId,settings,info};
+}
+async function quickUnlock(message,sender) {
+  const {error,tabId,settings,info}=await quickInfo(sender);
+  if(error)return {ok:false,error};
+  const minutes=Number(message.minutes);
+  if(!PORTEIRO.QUICK_MINUTES.includes(minutes))return {ok:false,error:'Escolha quantos minutos você precisa.'};
+  if(confirming.has(info.domain))return {ok:false,error:'Outra liberação deste domínio está sendo processada.'};
+  confirming.add(info.domain);
+  try {
+    if(await usageFor(info.domain)>=settings.maxDailyUnlocksPerSite)return {ok:false,error:'Você já utilizou todas as liberações deste site hoje.'};
+    const expiresAt=await openDoor(tabId,info,minutes,'Pergunta rápida: disse que ia trabalhar','');
+    return {ok:true,expiresAt};
+  }finally{confirming.delete(info.domain);}
+}
+async function quickRefuse(sender) {
+  const {error,tabId,info}=await quickInfo(sender);
+  if(error)return {ok:false,error};
+  await statsRecord('rejected',{domain:info.domain,reason:'Disse que ia perder tempo. Porta fechada.'});
+  await chrome.storage.session.remove(sessionKey('pending',tabId));
+  await chrome.tabs.update(tabId,{url:'chrome://newtab/'});
+  return {ok:true};
 }
 async function revokeAllGrants() {
   const sessionRules=await chrome.declarativeNetRequest.getSessionRules();
@@ -277,12 +314,15 @@ async function handle(message,sender) {
     await logOneBlock(tabId,info.url);
     const pending=(await chrome.storage.session.get(sessionKey('pending',tabId)))[sessionKey('pending',tabId)];
     return {ok:true,site:{url:info.url,domain:info.domain,category:info.category,label:info.label},
+      quickGate:Boolean(info.quickGate),quickMinutes:PORTEIRO.QUICK_MINUTES,
       remaining:Math.max(0,settings.maxDailyUnlocksPerSite-await usageFor(info.domain)),
       minWaitSeconds:settings.minWaitSeconds,
       pending:pending?.url===info.url ? {activity:pending.activity,result:pending.result,minutes:pending.minutes,waitUntil:pending.waitUntil} : null};
   }
   if(message.type==='PREPARE_UNLOCK')return prepareUnlock(message,sender);
   if(message.type==='CONFIRM_UNLOCK')return confirmUnlock(sender);
+  if(message.type==='QUICK_UNLOCK')return quickUnlock(message,sender);
+  if(message.type==='QUICK_REFUSE')return quickRefuse(sender);
   if(message.type==='GO_BACK'){
     const tabId=sender.tab?.id;
     if(!Number.isInteger(tabId))return {ok:false,error:'Aba inválida.'};

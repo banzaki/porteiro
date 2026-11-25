@@ -9,9 +9,27 @@
       <div class="block-content">
         <div class="eyebrow">ATENÇÃO / INTERCEPTAÇÃO</div>
         <h1>Alto lá,<br><em>chefia.</em></h1>
-        <p class="lead">O acesso a esse site foi bloqueado por você. Precisa mesmo entrar? Então apresente a missão e use apenas o tempo necessário.</p>
+        <p class="lead" id="lead">O acesso a esse site foi bloqueado por você. Precisa mesmo entrar? Então apresente a missão e use apenas o tempo necessário.</p>
         <div class="destination"><div class="dest-main"><small>DESTINO BLOQUEADO</small><strong id="site-name">Identificando...</strong><span id="site-category">—</span></div><span class="denied">BLOQUEADO</span></div>
         <div class="quota"><span>Liberações restantes hoje</span><strong id="remaining">—</strong></div>
+        <section id="quick-gate" class="quick-gate" hidden>
+          <div id="quick-ask">
+            <div class="eyebrow">EPA!</div>
+            <h2 class="quick-question">Você tá indo <em>trabalhar</em> ou tá indo <em>perder tempo</em>?</h2>
+            <div class="quick-choices">
+              <button id="quick-work" type="button" class="button primary">Tô indo trabalhar</button>
+              <button id="quick-waste" type="button" class="button secondary">Tô indo perder tempo</button>
+            </div>
+          </div>
+          <div id="quick-time" hidden>
+            <div class="suspicious"><img src="assets/mascot-face.webp" alt="O Porteiro olhando desconfiado"><span class="brow" aria-hidden="true">🤨</span></div>
+            <p class="quick-doubt">Hmm... tá bom, então.</p>
+            <div class="field"><label for="quick-minutes">Nesse caso, quantos minutos você precisa?</label><select id="quick-minutes"></select></div>
+            <p class="truth"><u><strong>Você tá falando a verdade, né? Porque você não tá mentindo pra mim, tá mentindo pra você.</strong></u></p>
+            <button id="quick-open" type="button" class="button primary full">É verdade. Abrir</button>
+            <button id="quick-giveup" type="button" class="button ghost full">Pensando bem... fecha a porta</button>
+          </div>
+        </section>
         <form id="mission-form">
           <div class="field"><label for="activity">O que exatamente veio fazer?</label><textarea id="activity" rows="3" maxlength="600" placeholder="Ex.: Ler uma matéria específica para reunir referências do trabalho." required></textarea></div>
           <div class="field"><label for="result">Qual resultado vai entregar?</label><textarea id="result" rows="2" maxlength="600" placeholder="Ex.: Registrar as informações necessárias e fechar a aba." required></textarea></div>
@@ -27,7 +45,7 @@
         </section>
         <p id="message" class="inline-message" role="status" aria-live="polite"></p>
         <button id="leave" class="button ghost full leave">Voltar ao que importa</button>
-        <p class="fine-print">Sem IA: o Porteiro verifica os campos e a espera, mas não sabe se você está falando a verdade.</p>
+        <p class="fine-print" id="fine-print">Sem IA: o Porteiro verifica os campos e a espera, mas não sabe se você está falando a verdade.</p>
       </div>
     </main>
     <footer>PORTEIRO V4 · SEU TEMPO TEM VALOR</footer>

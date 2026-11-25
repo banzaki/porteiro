@@ -2,6 +2,12 @@
 
 Extensão local para Google Chrome (Manifest V3). Bloqueia distrações antes da navegação por meio de `declarativeNetRequest`, usando categorias e ajustes individuais. **Não usa IA, servidor, API ou assinatura.**
 
+## Novidades da V4.4
+
+- **Pergunta rápida para sites de trabalho.** Sites da lista "Sites de trabalho" (começa com o Reddit) abrem com uma pergunta só: "Você tá indo trabalhar ou tá indo perder tempo?". *Perder tempo* fecha a porta na hora. *Trabalhar* mostra o Porteiro desconfiado, pergunta quantos minutos você precisa (5 a 60) e lembra: "você não tá mentindo pra mim, tá mentindo pra você". Quando o tempo acaba, a porta fecha sozinha.
+- Esses sites ficam sempre atrás da porta, mesmo com o interruptor desligado. Tirar um site da lista, se ele estiver liberado, conta como liberação e pede motivo.
+- O limite diário de liberações vale também para a pergunta rápida.
+
 ## Novidades da V4.3
 
 - **Liberar de vez pede motivo.** Desligar uma categoria ou um site, remover um site ou criar uma exceção só é salvo com uma justificativa escrita (ex.: "Liberei o LinkedIn para responder às mensagens dos recrutadores"). Sem motivo válido, nada muda. A regra é conferida também no service worker, não só na tela.
