@@ -155,7 +155,7 @@ test('quick question: no asking again right after the time is up', async () => {
   assert.equal((await app.send({ type: 'QUICK_UNLOCK', minutes: 5 })).ok, true);
   const again = await app.send({ type: 'QUICK_UNLOCK', minutes: 5 });
   assert.equal(again.ok, false);
-  assert.match(again.error, /Você acabou de sair. Volta em d+ min/);
+  assert.match(again.error, /Você acabou de sair\. Volta em 2\d min\./);
   const info = await app.send({ type: 'GET_BLOCK_INFO' });
   // 5 minutes of use plus the 15-minute pause.
   assert.ok(info.quickCooldownUntil - Date.now() > 19 * 60000);
