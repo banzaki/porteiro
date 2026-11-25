@@ -238,16 +238,28 @@ async function quickInfo(sender) {
   if(!info.quickGate)return {error:'Este site usa a missão completa, não a pergunta rápida.'};
   return {tabId,settings,info};
 }
+// When the quick-question time is over, the door stays shut for a while: no asking again right away.
+async function quickCooldownUntil(domain) {
+  const {quickCooldowns={}}=await chrome.storage.local.get('quickCooldowns');
+  return Number(quickCooldowns[domain]||0);
+}
+const clock=time=>new Date(time).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 async function quickUnlock(message,sender) {
   const {error,tabId,settings,info}=await quickInfo(sender);
   if(error)return {ok:false,error};
   const minutes=Number(message.minutes);
   if(!PORTEIRO.QUICK_MINUTES.includes(minutes))return {ok:false,error:'Escolha quantos minutos você precisa.'};
+  const until=await quickCooldownUntil(info.domain);
+  if(until>Date.now())return {ok:false,error:`O seu tempo acabou há pouco. A porta abre de novo às ${clock(until)}.`};
   if(confirming.has(info.domain))return {ok:false,error:'Outra liberação deste domínio está sendo processada.'};
   confirming.add(info.domain);
   try {
     if(await usageFor(info.domain)>=settings.maxDailyUnlocksPerSite)return {ok:false,error:'Você já utilizou todas as liberações deste site hoje.'};
     const expiresAt=await openDoor(tabId,info,minutes,'Pergunta rápida: disse que ia trabalhar','');
+    const {quickCooldowns={}}=await chrome.storage.local.get('quickCooldowns');
+    for(const [domain,time] of Object.entries(quickCooldowns))if(time<Date.now())delete quickCooldowns[domain];
+    quickCooldowns[info.domain]=expiresAt+PORTEIRO.QUICK_COOLDOWN_MINUTES*60000;
+    await chrome.storage.local.set({quickCooldowns});
     return {ok:true,expiresAt};
   }finally{confirming.delete(info.domain);}
 }
@@ -315,6 +327,7 @@ async function handle(message,sender) {
     const pending=(await chrome.storage.session.get(sessionKey('pending',tabId)))[sessionKey('pending',tabId)];
     return {ok:true,site:{url:info.url,domain:info.domain,category:info.category,label:info.label},
       quickGate:Boolean(info.quickGate),quickMinutes:PORTEIRO.QUICK_MINUTES,
+      quickCooldownUntil:info.quickGate?await quickCooldownUntil(info.domain):0,
       remaining:Math.max(0,settings.maxDailyUnlocksPerSite-await usageFor(info.domain)),
       minWaitSeconds:settings.minWaitSeconds,
       pending:pending?.url===info.url ? {activity:pending.activity,result:pending.result,minutes:pending.minutes,waitUntil:pending.waitUntil} : null};

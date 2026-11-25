@@ -116,6 +116,8 @@ const PORTEIRO = (() => {
     quickGateSites:['reddit.com']
   };
   const QUICK_MINUTES=[5,10,15,20,30,45,60];
+  // After a quick-question release ends, the site stays shut for this long before you can ask again.
+  const QUICK_COOLDOWN_MINUTES=15;
   const builtinSites=Object.entries(CATEGORIES).flatMap(([categoryKey,cat])=>cat.sites.map(([label,rule])=>({label,rule,categoryKey,category:cat.label,custom:false})));
   const builtins=new Set(builtinSites.map(s=>s.rule));
   function cleanDomain(raw) {
@@ -255,7 +257,7 @@ const PORTEIRO = (() => {
   function dayKey(time=Date.now()) {
     const d=new Date(time);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
-  return {CATEGORIES,DEFAULTS,QUICK_MINUTES,siteCatalogue:builtinSites,siteCatalogueFor,cleanDomain,sanitizeSettings,
+  return {CATEGORIES,DEFAULTS,QUICK_MINUTES,QUICK_COOLDOWN_MINUTES,siteCatalogue:builtinSites,siteCatalogueFor,cleanDomain,sanitizeSettings,
     siteIsBlocked,allActiveRules,allDecisions,ruleMatches,ruleRegex,findMatch,evaluateReason,evaluateRelease,releasedSites,releaseSummary,dayKey};
 })();
 if(typeof module!=='undefined')module.exports=PORTEIRO;

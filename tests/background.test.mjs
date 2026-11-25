@@ -150,9 +150,26 @@ test('quick question: "waste time" keeps the door shut and sends the tab away', 
   assert.equal(app.local.data.stats.rejected, 1);
 });
 
-test('quick question: the daily limit still applies', async () => {
+test('quick question: no asking again right after the time is up', async () => {
   const app = startBackground({}, blockedTab('https://www.reddit.com/'));
-  for (let i = 0; i < 3; i++) assert.equal((await app.send({ type: 'QUICK_UNLOCK', minutes: 5 })).ok, true);
+  assert.equal((await app.send({ type: 'QUICK_UNLOCK', minutes: 5 })).ok, true);
+  const again = await app.send({ type: 'QUICK_UNLOCK', minutes: 5 });
+  assert.equal(again.ok, false);
+  assert.match(again.error, /abre de novo/);
+  const info = await app.send({ type: 'GET_BLOCK_INFO' });
+  // 5 minutes of use plus the 15-minute pause.
+  assert.ok(info.quickCooldownUntil - Date.now() > 19 * 60000);
+});
+
+test('quick question: after the pause you can ask again', async () => {
+  const app = startBackground({ quickCooldowns: { 'reddit.com': Date.now() - 1000 } }, blockedTab('https://www.reddit.com/'));
+  assert.equal((await app.send({ type: 'QUICK_UNLOCK', minutes: 5 })).ok, true);
+});
+
+test('quick question: the daily limit still applies', async () => {
+  const today = new Date();
+  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}|reddit.com`;
+  const app = startBackground({ dailyUsage: { [key]: 3 } }, blockedTab('https://www.reddit.com/'));
   const fourth = await app.send({ type: 'QUICK_UNLOCK', minutes: 5 });
   assert.equal(fourth.ok, false);
   assert.match(fourth.error, /liberações/);
